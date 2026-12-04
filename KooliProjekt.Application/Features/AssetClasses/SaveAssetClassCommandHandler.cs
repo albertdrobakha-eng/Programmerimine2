@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -10,11 +11,11 @@ namespace KooliProjekt.Application.Features.AssetClasses
     public class SaveAssetClassCommandHandler
         : IRequestHandler<SaveAssetClassCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public SaveAssetClassCommandHandler(ApplicationDbContext dbContext)
+        public SaveAssetClassCommandHandler(IUnitOfWork unitOfWork)
         {
-            _dbContext = dbContext;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult> Handle(
@@ -27,13 +28,11 @@ namespace KooliProjekt.Application.Features.AssetClasses
             if (request.Id == 0)
             {
                 item = new AssetClass();
-                _dbContext.AssetClasses.Add(item);
+                _unitOfWork.AssetClasses.Add(item);
             }
             else
             {
-                item = await _dbContext.AssetClasses.FindAsync(
-                    new object[] { request.Id },
-                    cancellationToken);
+                item = await _unitOfWork.AssetClasses.GetByIdAsync(request.Id, cancellationToken);
 
                 if (item == null)
                 {
@@ -43,9 +42,11 @@ namespace KooliProjekt.Application.Features.AssetClasses
 
             item.Name = request.Name;
 
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return result;
         }
     }
 }
+
+

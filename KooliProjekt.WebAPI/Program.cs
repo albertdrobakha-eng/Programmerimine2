@@ -4,6 +4,7 @@ using System.Text;
 using KooliProjekt.Application.Authentication.Jwt;
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure;
 using KooliProjekt.Application.Infrastructure.Files;
 using KooliProjekt.WebAPI.Authentication;
@@ -24,6 +25,12 @@ namespace KooliProjekt.WebAPI
             var builder = WebApplication.CreateBuilder(args);
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
             builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+            builder.Services.AddScoped<IUserRepository, UserRepository>();
+            builder.Services.AddScoped<IPortfolioRepository, PortfolioRepository>();
+            builder.Services.AddScoped<IAssetClassRepository, AssetClassRepository>();
+            builder.Services.AddScoped<IAssetRepository, AssetRepository>();
+            builder.Services.AddScoped<IMonthlyValueRepository, MonthlyValueRepository>();
             builder.Services.AddControllers();
             builder.Services.AddHttpContextAccessor();
 
@@ -71,3 +78,7 @@ namespace KooliProjekt.WebAPI
         }
     }
 }
+
+
+
+

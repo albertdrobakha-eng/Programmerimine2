@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using KooliProjekt.Application.Authentication;
 using KooliProjekt.Application.Authentication.Jwt;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -14,12 +15,12 @@ namespace KooliProjekt.Application.Features.Authentication
 {
     public class AuthenticateCommandHandler : IRequestHandler<AuthenticateCommand, OperationResult<string>>
     {
-        private readonly ApplicationDbContext _dbContext;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly JwtTokenBuilder _tokenBuilder;
 
-        public AuthenticateCommandHandler(ApplicationDbContext dbContext, JwtTokenBuilder tokenBuilder)
+        public AuthenticateCommandHandler(IUnitOfWork unitOfWork, JwtTokenBuilder tokenBuilder)
         {
-            _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+            _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
             _tokenBuilder = tokenBuilder ?? throw new ArgumentNullException(nameof(tokenBuilder));
         }
 
@@ -29,7 +30,7 @@ namespace KooliProjekt.Application.Features.Authentication
             if (request == null || string.IsNullOrWhiteSpace(request.UserName) || request.Password == null)
                 return result.AddError("Invalid user name or password.");
 
-            var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.UserName == request.UserName, cancellationToken);
+            var user = await _unitOfWork.Users.Query.FirstOrDefaultAsync(u => u.UserName == request.UserName, cancellationToken);
             if (user == null || !PasswordHelper.Verify(request.Password, user.PasswordHash))
                 return result.AddError("Invalid user name or password.");
 
@@ -45,3 +46,6 @@ namespace KooliProjekt.Application.Features.Authentication
         }
     }
 }
+
+
+
