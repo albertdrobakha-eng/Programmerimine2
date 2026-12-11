@@ -18,8 +18,12 @@ namespace KooliProjekt.Application.Features.Public
     public class GetPublicAssetClassesQuery : IRequest<OperationResult<IReadOnlyList<PublicAssetClass>>> { }
     public class GetMyMonthlyHistoryQuery : IRequest<OperationResult<IReadOnlyList<MonthlyHistoryEntry>>> { }
     public class CreateMyPortfolioCommand : IRequest<OperationResult<int?>> { public string Name { get; set; } }
+    public class RenameMyPortfolioCommand : IRequest<OperationResult<int?>> { public int Id { get; set; } public string Name { get; set; } }
     public class DeleteMyPortfolioCommand : IRequest<OperationResult<int?>> { public int Id { get; set; } }
     public class AddAssetToMyPortfolioCommand : IRequest<OperationResult<int?>> { public int PortfolioId { get; set; } public string Name { get; set; } public string Ticker { get; set; } public int AssetClassId { get; set; } }
     public class RemoveMyAssetCommand : IRequest<OperationResult<int?>> { public int Id { get; set; } }
+    public class UpdateMyAssetCommand : IRequest<OperationResult<int?>> { public int Id { get; set; } public string Name { get; set; } public string Ticker { get; set; } public int AssetClassId { get; set; } }
     public class AddMyMonthlyValueCommand : IRequest<OperationResult<int?>> { public int AssetId { get; set; } public int Year { get; set; } public int Month { get; set; } public decimal Quantity { get; set; } public decimal Value { get; set; } }
+    public class UpdateMyMonthlyValueCommand : IRequest<OperationResult<int?>> { public int Id { get; set; } public int Year { get; set; } public int Month { get; set; } public decimal Quantity { get; set; } public decimal Value { get; set; } }
+    public class DeleteMyMonthlyValueCommand : IRequest<OperationResult<int?>> { public int Id { get; set; } }
 }

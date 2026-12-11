@@ -97,6 +97,20 @@ namespace KooliProjekt.Application.Features.Public
         }
     }
 
+    public class RenameMyPortfolioCommandHandler : PublicHandlerBase, IRequestHandler<RenameMyPortfolioCommand, OperationResult<int?>>, ITransactional
+    {
+        public RenameMyPortfolioCommandHandler(ApplicationDbContext db, IUserProvider users) : base(db, users) { }
+        public async Task<OperationResult<int?>> Handle(RenameMyPortfolioCommand request, CancellationToken ct)
+        {
+            var result = new OperationResult<int?>();
+            if (UserId == null) return result.AddError("Sisselogitud kasutajat ei leitud.");
+            if (string.IsNullOrWhiteSpace(request?.Name) || request.Name.Trim().Length > 100) return result.AddPropertyError(nameof(request.Name), "Portfelli nimi on kohustuslik ja võib olla kuni 100 märki.");
+            var item = await Db.Portfolios.SingleOrDefaultAsync(x => x.Id == request.Id && x.OwnerId == UserId, ct);
+            if (item == null) return result.AddError("Sinu portfelli ei leitud.");
+            item.Name = request.Name.Trim(); await Db.SaveChangesAsync(ct); result.Value = item.Id; return result;
+        }
+    }
+
     public class AddAssetToMyPortfolioCommandHandler : PublicHandlerBase, IRequestHandler<AddAssetToMyPortfolioCommand, OperationResult<int?>>, ITransactional
     {
         public AddAssetToMyPortfolioCommandHandler(ApplicationDbContext db, IUserProvider users) : base(db, users) { }
@@ -129,6 +143,25 @@ namespace KooliProjekt.Application.Features.Public
         }
     }
 
+    public class UpdateMyAssetCommandHandler : PublicHandlerBase, IRequestHandler<UpdateMyAssetCommand, OperationResult<int?>>, ITransactional
+    {
+        public UpdateMyAssetCommandHandler(ApplicationDbContext db, IUserProvider users) : base(db, users) { }
+        public async Task<OperationResult<int?>> Handle(UpdateMyAssetCommand request, CancellationToken ct)
+        {
+            var result = new OperationResult<int?>();
+            if (UserId == null) return result.AddError("Sisselogitud kasutajat ei leitud.");
+            var item = await Db.Assets.SingleOrDefaultAsync(x => x.Id == request.Id && x.Portfolio.OwnerId == UserId, ct);
+            if (item == null) return result.AddError("Sinu portfellist vara ei leitud.");
+            if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 100) return result.AddPropertyError(nameof(request.Name), "Vara nimi on kohustuslik (kuni 100 märki).");
+            if (string.IsNullOrWhiteSpace(request.Ticker) || request.Ticker.Trim().Length > 20) return result.AddPropertyError(nameof(request.Ticker), "Ticker on kohustuslik (kuni 20 märki).");
+            if (!await Db.AssetClasses.AnyAsync(x => x.Id == request.AssetClassId, ct)) return result.AddPropertyError(nameof(request.AssetClassId), "Varaklassi ei leitud.");
+            var ticker = request.Ticker.Trim().ToUpperInvariant();
+            if (await Db.Assets.AnyAsync(x => x.Id != item.Id && x.PortfolioId == item.PortfolioId && x.Ticker == ticker, ct)) return result.AddError("See ticker on juba portfellis olemas.");
+            item.Name = request.Name.Trim(); item.Ticker = ticker; item.AssetClassId = request.AssetClassId;
+            await Db.SaveChangesAsync(ct); result.Value = item.Id; return result;
+        }
+    }
+
     public class AddMyMonthlyValueCommandHandler : PublicHandlerBase, IRequestHandler<AddMyMonthlyValueCommand, OperationResult<int?>>, ITransactional
     {
         public AddMyMonthlyValueCommandHandler(ApplicationDbContext db, IUserProvider users) : base(db, users) { }
@@ -142,6 +175,36 @@ namespace KooliProjekt.Application.Features.Public
             if (await Db.MonthlyValues.AnyAsync(x => x.AssetId == asset.Id && x.Year == request.Year && x.Month == request.Month, ct)) return result.AddError("Selle vara kuu väärtus on juba sisestatud.");
             var item = new MonthlyValue { AssetId = asset.Id, Year = request.Year, Month = request.Month, Quantity = request.Quantity, Value = request.Value, Total = Math.Round(request.Quantity * request.Value, 2) };
             Db.MonthlyValues.Add(item); await Db.SaveChangesAsync(ct); result.Value = item.Id; return result;
+        }
+    }
+
+    public class UpdateMyMonthlyValueCommandHandler : PublicHandlerBase, IRequestHandler<UpdateMyMonthlyValueCommand, OperationResult<int?>>, ITransactional
+    {
+        public UpdateMyMonthlyValueCommandHandler(ApplicationDbContext db, IUserProvider users) : base(db, users) { }
+        public async Task<OperationResult<int?>> Handle(UpdateMyMonthlyValueCommand request, CancellationToken ct)
+        {
+            var result = new OperationResult<int?>();
+            if (UserId == null) return result.AddError("Sisselogitud kasutajat ei leitud.");
+            if (request.Year < 1 || request.Year > 9999 || request.Month < 1 || request.Month > 12 || request.Quantity < 0 || request.Value < 0) return result.AddError("Kontrolli aastat, kuud, kogust ja väärtust.");
+            var item = await Db.MonthlyValues.SingleOrDefaultAsync(x => x.Id == request.Id && x.Asset.Portfolio.OwnerId == UserId, ct);
+            if (item == null) return result.AddError("Sinu portfelli kuuväärtust ei leitud.");
+            if (await Db.MonthlyValues.AnyAsync(x => x.Id != item.Id && x.AssetId == item.AssetId && x.Year == request.Year && x.Month == request.Month, ct)) return result.AddError("Selle vara kuu väärtus on juba sisestatud.");
+            item.Year = request.Year; item.Month = request.Month; item.Quantity = request.Quantity; item.Value = request.Value;
+            item.Total = Math.Round(request.Quantity * request.Value, 2);
+            await Db.SaveChangesAsync(ct); result.Value = item.Id; return result;
+        }
+    }
+
+    public class DeleteMyMonthlyValueCommandHandler : PublicHandlerBase, IRequestHandler<DeleteMyMonthlyValueCommand, OperationResult<int?>>, ITransactional
+    {
+        public DeleteMyMonthlyValueCommandHandler(ApplicationDbContext db, IUserProvider users) : base(db, users) { }
+        public async Task<OperationResult<int?>> Handle(DeleteMyMonthlyValueCommand request, CancellationToken ct)
+        {
+            var result = new OperationResult<int?>();
+            if (UserId == null) return result.AddError("Sisselogitud kasutajat ei leitud.");
+            var item = await Db.MonthlyValues.SingleOrDefaultAsync(x => x.Id == request.Id && x.Asset.Portfolio.OwnerId == UserId, ct);
+            if (item == null) return result.AddError("Sinu portfelli kuuväärtust ei leitud.");
+            Db.MonthlyValues.Remove(item); await Db.SaveChangesAsync(ct); result.Value = item.Id; return result;
         }
     }
 }
