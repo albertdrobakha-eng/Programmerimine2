@@ -6,11 +6,10 @@ using Newtonsoft.Json.Serialization;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
-    [Authorize]
     [ApiController]
     [Authorize]
     [Route("api/[controller]")]    
-    public abstract class ApiControllerBase : Controller
+    public abstract class ApiControllerBase : ControllerBase
     {
         private static JsonSerializerSettings _serializerSettings =
             new JsonSerializerSettings

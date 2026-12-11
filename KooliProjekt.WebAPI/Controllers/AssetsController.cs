@@ -7,7 +7,7 @@ using System.IO;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
-    public class AssetsController : AdminApiControllerBase
+    public class AssetsController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

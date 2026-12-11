@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
-    public class AssetClassesController : AdminApiControllerBase
+    public class AssetClassesController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 
