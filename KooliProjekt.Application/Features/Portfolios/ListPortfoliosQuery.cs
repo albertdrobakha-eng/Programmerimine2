@@ -9,5 +9,10 @@ namespace KooliProjekt.Application.Features.Portfolios
     {
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 10;
+        public string Name { get; set; }
+        public int? OwnerId { get; set; }
+        public int? MinAssetCount { get; set; }
+        public int? MaxAssetCount { get; set; }
+        public bool? IsEmpty { get; set; }
     }
 }
